@@ -27,8 +27,11 @@ jobs:
       - name: Build web application
         run: npm run build
 
-      - name: Setup Android
-        uses: android-actions/setup-android@v3
+      
+- name: Setup Android
+  uses: android-actions/setup-android@v4
+  with:
+    packages: 'platform-tools'
 
       - name: Add Android platform
         run: npx cap add android
