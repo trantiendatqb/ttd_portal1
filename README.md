@@ -1,33 +1,40 @@
-# TTD Portal Android (starter native UI)
+# TTD Portal Android — native app starter
 
-Ứng dụng Android dùng Ionic React + Capacitor. Các màn hình được vẽ bằng component native-style; không nhúng trang Portal và không điều hướng người dùng sang trình duyệt.
+Ứng dụng Android được viết bằng Ionic React + Capacitor. Màn hình do app tự vẽ; app không nhúng trang Portal vào WebView và không mở đường dẫn Portal để giả lập chức năng.
 
-## Quan trọng: trạng thái tích hợp với Portal gốc
+## Máy chủ cố định
+`http://ttdn.unaux.com` được khai báo trong `src/api.ts`. Không cần GitHub Secret để nhập URL. Đổi URL sau này bằng cách sửa `portalBase` rồi build lại.
 
-ZIP `ttd_v0.0.2` hiện có:
-- `m/api.php`: một số API dữ liệu chung (đồng bộ, trang chủ, thư, thông báo, chấm công, chat/công việc qua API hiện hữu).
-- `m/mod.php` và `m/mod/CONTRACT.md`: hợp đồng JSON cho giao diện native.
-- Module native đã có: `exec`, `hr`, `acct`.
-- Các module `media`, `cal`, `admin`, `profile`, `lookup`, `dangbo` được khai báo trong router nhưng file module chưa có; cần phát triển backend JSON trước khi chúng xuất hiện trong app.
+> **Cảnh báo bảo mật:** địa chỉ hiện tại là HTTP. Mật khẩu và bearer token gửi qua HTTP có thể bị nghe lén hoặc chiếm quyền. Chỉ thử với tài khoản thử nghiệm; trước khi dùng thật phải bật HTTPS có chứng chỉ hợp lệ và đổi `portalBase` thành `https://ttdn.unaux.com`. Không nhúng mật khẩu MySQL hay thông tin bí mật vào APK.
 
-Do đó đây là **bộ khung GitHub chạy được sau khi nối backend**, không phải APK hoàn chỉnh 100% tính năng Portal. Không được coi các module chưa cài là đã hoạt động.
+## Cấu trúc gói
+- `src/`: giao diện native và bộ gọi API.
+- `.github/workflows/build-apk.yml`: GitHub Actions tự build APK debug.
+- `portal-patch/m/`: các tệp PHP cần cài vào thư mục `m/` của Portal để xác thực token native và bật CORS cho Capacitor.
+- `portal-patch/README.md`: hướng dẫn cài bản vá Portal.
 
-## Địa chỉ Portal cố định\n\nApp mặc định kết nối `http://ttdn.unaux.com`, được khai báo trong `src/api.ts`. Muốn đổi máy chủ sau này, sửa hằng `portalBase` rồi build APK lại. Địa chỉ máy chủ không phải bí mật và có thể bị trích xuất từ APK.\n\nLưu ý: máy chủ hiện dùng HTTP. Workflow hiện bật `usesCleartextTraffic` để thử kết nối HTTP. **HTTP không mã hóa**: không dùng tài khoản/mật khẩu thật qua mạng công cộng. Đăng nhập bằng cookie PHP từ ứng dụng cũng cần cấu hình CORS và cookie phù hợp; cách triển khai an toàn, ổn định là bật HTTPS trên hosting rồi đổi `portalBase` sang `https://ttdn.unaux.com`.\n\n## Cấu hình
+## Cần làm trước khi đăng nhập
+1. Sao lưu Portal.
+2. Chép 4 tệp trong `portal-patch/m/` vào thư mục `m/` trên hosting, ghi đè `api.php` và `mod.php`; thêm `app_auth.php`, `native_auth.php`.
+3. Đảm bảo MySQL user của Portal có quyền tạo bảng `ttd_mobile_tokens` (bảng tự tạo khi đăng nhập app lần đầu).
+4. Đảm bảo hosting hỗ trợ HTTPS và đổi URL trong `src/api.ts` sang HTTPS trước khi dùng tài khoản thật.
+5. Test trên staging hoặc tài khoản ít quyền trước. Không gửi mật khẩu thật trong issue/commit/GitHub.
 
-1. Đưa thư mục này lên GitHub.
-2. Vào Settings → Secrets and variables → Actions → New repository secret.
-3. Tạo `VITE_PORTAL_API` bằng URL gốc Portal, ví dụ `https://portal.example.com` (không thêm `/` cuối).
-4. GitHub → Actions → Build Android APK → Run workflow.
-5. Tải artifact `ttd-portal-debug-apk`.
+## Chức năng đang được nối
+- Trang chủ, danh sách thư, thông báo, chấm công xem, danh bạ, yêu cầu hỗ trợ CNTT: đọc qua các endpoint hiện có trong `m/api.php`.
+- Ban Điều hành (`exec`), Nhân sự (`hr`), Kế toán (`acct`): dùng hợp đồng JSON native có sẵn trong `m/mod.php`; hỗ trợ khối `stats`, `list`, `table`, `kv`, `text`, `actions`, `form`, `tabs`.
+- Đăng nhập native dùng endpoint `m/app_auth.php`, cấp token ngẫu nhiên 30 ngày; server chỉ lưu SHA-256. Token chỉ giữ trong bộ nhớ app ở bản starter này, nên có thể cần đăng nhập lại sau khi đóng app. Đăng xuất revoke token.
+- Các module `media`, `cal`, `admin`, `profile`, `lookup`, `dangbo` được khai báo trong `m/mod.php` nhưng file module tương ứng không có trong ZIP Portal gốc; hiện server trả 501 cho các module này. Cần viết module PHP theo `m/mod/CONTRACT.md`, sao chép đúng bảng/cột, kiểm tra quyền và nghiệp vụ của trang web gốc.
+- Upload ảnh, tải tệp native, push notification, cuộc gọi, chat/task hoàn chỉnh, thao tác thư và các form đặc thù chưa được hoàn thiện. Không coi đây là app đã có 100% tính năng.
 
-## Việc bắt buộc trước khi đăng nhập
+## Build APK không cần Android Studio
+1. Tạo GitHub repository.
+2. Upload toàn bộ nội dung thư mục này lên nhánh `main`.
+3. Vào **Actions → Build Android APK → Run workflow**.
+4. Tải artifact `ttd-portal-debug-apk`.
+5. Cài `app-debug.apk` trên thiết bị Android (cho phép cài ứng dụng từ nguồn bạn tin cậy).
 
-App gọi `m/app_auth.php` để tạo phiên PHP dùng chung. Endpoint JSON này **chưa tồn tại trong ZIP gốc** và cần bổ sung vào Portal, dựa trên đúng cơ chế xác thực hiện tại (`includes/auth.php`, `config/db.php`) và phát hành CSRF token an toàn. Không nên tự viết xác thực bằng cách đoán cấu trúc mật khẩu. Sau khi endpoint được triển khai, cần kiểm tra cookie/session giữa Android Capacitor và PHP, CORS/credentials, HTTPS và CSRF.
-
-## Cách mở rộng tính năng
-
-Mỗi module dùng `GET m/mod.php?m=<module>&v=<view>` và `POST m/mod.php?m=<module>&a=<action>`, theo `m/mod/CONTRACT.md` trong Portal gốc. App đã có bộ render cho `stats`, `list`, `table`, `kv`, `text`, `actions`, `form`, `tabs`. Cần bổ sung renderer cho ảnh, upload/download, calendar, rich text, camera/file picker, push notification và cuộc gọi nếu module tương ứng cần.
+Workflow dùng Node.js và Android SDK trên GitHub runner; máy cá nhân không cần Android Studio.
 
 ## Kiến trúc dữ liệu
-
-Không tạo database riêng. Mọi thao tác đọc/ghi phải đi qua API PHP Portal và giữ nguyên kiểm tra quyền ở server. Không đưa thông tin kết nối MySQL hoặc mật khẩu DB vào app/GitHub.
+Không có database Android độc lập. Tất cả dữ liệu được đọc/ghi qua PHP Portal và MySQL hiện tại; kiểm tra quyền vẫn phải nằm ở server. Không đưa `config/db.local.php` lên GitHub.
