@@ -3,9 +3,9 @@
 Ứng dụng Android được viết bằng Ionic React + Capacitor. Màn hình do app tự vẽ; app không nhúng trang Portal vào WebView và không mở đường dẫn Portal để giả lập chức năng.
 
 ## Máy chủ cố định
-`http://ttdn.unaux.com` được khai báo trong `src/api.ts`. Không cần GitHub Secret để nhập URL. Đổi URL sau này bằng cách sửa `portalBase` rồi build lại.
+`https://ttdn.unaux.com` được khai báo cố định trong `src/api.ts`. Không cần GitHub Secret để nhập URL. Máy chủ phải có chứng chỉ TLS hợp lệ và endpoint API phải hoạt động qua HTTPS.
 
-> **Cảnh báo bảo mật:** địa chỉ hiện tại là HTTP. Mật khẩu và bearer token gửi qua HTTP có thể bị nghe lén hoặc chiếm quyền. Chỉ thử với tài khoản thử nghiệm; trước khi dùng thật phải bật HTTPS có chứng chỉ hợp lệ và đổi `portalBase` thành `https://ttdn.unaux.com`. Không nhúng mật khẩu MySQL hay thông tin bí mật vào APK.
+> **Lưu ý:** ứng dụng đã cấu hình chỉ gọi Portal qua HTTPS. Nếu tên miền chưa có chứng chỉ TLS hợp lệ hoặc hosting chưa phục vụ API qua HTTPS, đăng nhập vẫn sẽ thất bại; cần bật SSL tại hosting trước. Không nhúng mật khẩu MySQL hay thông tin bí mật vào APK.
 
 ## Cấu trúc gói
 - `src/`: giao diện native và bộ gọi API.
@@ -17,7 +17,7 @@
 1. Sao lưu Portal.
 2. Chép 4 tệp trong `portal-patch/m/` vào thư mục `m/` trên hosting, ghi đè `api.php` và `mod.php`; thêm `app_auth.php`, `native_auth.php`.
 3. Đảm bảo MySQL user của Portal có quyền tạo bảng `ttd_mobile_tokens` (bảng tự tạo khi đăng nhập app lần đầu).
-4. Đảm bảo hosting hỗ trợ HTTPS và đổi URL trong `src/api.ts` sang HTTPS trước khi dùng tài khoản thật.
+4. Đảm bảo `https://ttdn.unaux.com` mở được không có cảnh báo chứng chỉ và các API PHP cũng hoạt động qua HTTPS.
 5. Test trên staging hoặc tài khoản ít quyền trước. Không gửi mật khẩu thật trong issue/commit/GitHub.
 
 ## Chức năng đang được nối
@@ -34,7 +34,7 @@
 4. Tải artifact `ttd-portal-debug-apk`.
 5. Cài `app-debug.apk` trên thiết bị Android (cho phép cài ứng dụng từ nguồn bạn tin cậy).
 
-Workflow dùng Node.js và Android SDK trên GitHub runner; máy cá nhân không cần Android Studio.
+Workflow dùng Node.js 22, Java 21 và Android SDK trên GitHub runner; máy cá nhân không cần Android Studio. Không bật npm cache vì repository starter chưa kèm lockfile.
 
 ## Kiến trúc dữ liệu
 Không có database Android độc lập. Tất cả dữ liệu được đọc/ghi qua PHP Portal và MySQL hiện tại; kiểm tra quyền vẫn phải nằm ở server. Không đưa `config/db.local.php` lên GitHub.

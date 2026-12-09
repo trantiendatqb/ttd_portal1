@@ -1,5 +1,5 @@
-// Fixed Portal host. Switch to HTTPS once the domain certificate is active.
-export const portalBase = 'http://ttdn.unaux.com';
+// Fixed Portal host. HTTPS is required; the server must present a valid TLS certificate.
+export const portalBase = 'https://ttdn.unaux.com';
 let bearerToken = '';
 export function setToken(token: string) { bearerToken = token; }
 export function getToken() { return bearerToken; }
